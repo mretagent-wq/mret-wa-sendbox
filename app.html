@@ -6,56 +6,142 @@
 <title>WhatsApp</title>
 <script type="text/javascript" src="https://eia.followupboss.com/embeddedApps-v1.0.1.js"></script>
 <style>
-  :root { --green:#1f8f4e; --red:#c5221f; --gray:#6b7280; --line:#e5e7eb; }
+  :root { --blue:#2f80ed; --green:#1f8f4e; --red:#c5221f; --gray:#6b7280; --line:#e5e7eb; --bubble-in:#f1f3f5; }
   * { box-sizing: border-box; }
-  body { margin:0; padding:12px; font:14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color:#111827; }
-  .row { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
-  .who { font-weight:600; }
-  .pill { font-size:12px; padding:2px 8px; border-radius:999px; background:#f3f4f6; color:var(--gray); white-space:nowrap; }
+  html, body { margin:0; height:100%; }
+  body { display:flex; flex-direction:column; font:14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color:#111827; background:#fff; }
+  .head { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border-bottom:1px solid var(--line); }
+  .who { font-weight:600; font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pill { font-size:11px; padding:2px 8px; border-radius:999px; background:#f3f4f6; color:var(--gray); white-space:nowrap; }
   .pill.open { background:#e7f6ed; color:var(--green); }
   .pill.closed { background:#fdecea; color:var(--red); }
-  textarea { width:100%; min-height:84px; padding:8px; border:1px solid var(--line); border-radius:8px; font:inherit; resize:vertical; }
-  button { padding:8px 14px; border:0; border-radius:8px; font:inherit; font-weight:600; cursor:pointer; }
-  .send { background:var(--green); color:#fff; }
-  .send:disabled { opacity:.5; cursor:default; }
-  .ghost { background:#f3f4f6; color:#111827; }
-  .msg { margin-top:8px; font-size:13px; }
-  .msg.ok { color:var(--green); }
-  .msg.err { color:var(--red); }
-  .hint { font-size:12px; color:var(--gray); margin-top:6px; }
-  .confirm { display:none; margin-top:8px; padding:8px; border:1px solid var(--line); border-radius:8px; background:#fafafa; }
+
+  .thread { flex:1; min-height:220px; max-height:380px; overflow-y:auto; padding:10px; display:flex; flex-direction:column; gap:3px; background:#fff; }
+  .day { align-self:center; font-size:11px; color:var(--gray); margin:8px 0 4px; }
+  .b { max-width:82%; padding:7px 11px; border-radius:18px; white-space:pre-wrap; word-wrap:break-word; overflow-wrap:anywhere; font-size:13.5px; }
+  .b.in { align-self:flex-start; background:var(--bubble-in); color:#111827; border-bottom-left-radius:6px; }
+  .b.out { align-self:flex-end; background:var(--blue); color:#fff; border-bottom-right-radius:6px; }
+  .b.out a { color:#fff; text-decoration:underline; }
+  .b.in a { color:var(--blue); }
+  .b.pending { opacity:.6; }
+  .b.failed { background:#fdecea; color:var(--red); }
+  .b img { display:block; max-width:100%; border-radius:10px; margin:2px 0; }
+  .meta { font-size:10.5px; color:var(--gray); margin:0 4px 6px; }
+  .meta.in { align-self:flex-start; }
+  .meta.out { align-self:flex-end; }
+  .meta .read { color:var(--blue); }
+  .meta .fail { color:var(--red); }
+  .meta button { background:none; border:0; padding:0 0 0 6px; color:var(--blue); font:inherit; cursor:pointer; text-decoration:underline; }
+  .empty { margin:auto; text-align:center; color:var(--gray); font-size:12.5px; padding:20px; }
+
+  .compose { border-top:1px solid var(--line); padding:8px; display:flex; gap:6px; align-items:flex-end; }
+  textarea { flex:1; min-height:38px; max-height:120px; padding:9px 12px; border:1px solid var(--line); border-radius:19px; font:inherit; font-size:13.5px; resize:none; outline:none; }
+  textarea:focus { border-color:var(--blue); }
+  textarea:disabled { background:#f9fafb; }
+  .send { width:38px; height:38px; flex:none; border:0; border-radius:50%; background:var(--blue); color:#fff; font-size:16px; cursor:pointer; }
+  .send:disabled { opacity:.4; cursor:default; }
+  .foot { font-size:11px; color:var(--gray); padding:0 12px 8px; }
+  .foot.err { color:var(--red); }
 </style>
 </head>
 <body>
-  <div class="row">
+  <div class="head">
     <div class="who" id="who">WhatsApp</div>
-    <div class="pill" id="window">Checking…</div>
+    <div class="pill" id="window">Loading…</div>
   </div>
-  <textarea id="text" placeholder="Type a WhatsApp message from Dan's number…" maxlength="4000"></textarea>
-  <div class="row" style="margin-top:8px">
-    <span class="hint" id="hint">Sends from (305) 571-6319 through GoHighLevel.</span>
-    <button class="send" id="send" disabled>Send</button>
+  <div class="thread" id="thread"><div class="empty">Loading conversation…</div></div>
+  <div class="compose">
+    <textarea id="text" rows="1" placeholder="WhatsApp message" maxlength="4000" disabled></textarea>
+    <button class="send" id="send" title="Send (Enter)" disabled>&#10148;</button>
   </div>
-  <div class="confirm" id="confirm">
-    <div id="confirmText"></div>
-    <div class="row" style="margin-top:8px; justify-content:flex-end">
-      <button class="ghost" id="cancel">Cancel</button>
-      <button class="send" id="yes">Yes, send</button>
-    </div>
-  </div>
-  <div class="msg" id="msg"></div>
+  <div class="foot" id="foot">From Dan's WhatsApp (305) 571-6319 · Enter to send, Shift+Enter for a new line</div>
 
 <script>
 (function () {
   var API = 'https://n8n-2mqh.srv2080839.hstgr.cloud/webhook/wa-sendbox';
+  var REFRESH_MS = 20000;
+  var UNDO_MS = 3000;
   var q = new URLSearchParams(location.search);
   var context = q.get('context') || '';
   var signature = q.get('signature') || '';
   var $ = function (id) { return document.getElementById(id); };
-  var state = { name: '', phone: '', windowOpen: false, busy: false };
+  var state = { name: '', phone: '', windowOpen: false, lastClientMessageAt: null, messages: [], pending: [], loaded: false };
 
-  function show(text, kind) { var m = $('msg'); m.textContent = text || ''; m.className = 'msg' + (kind ? ' ' + kind : ''); }
-  function canSend() { $('send').disabled = state.busy || !$('text').value.trim() || !state.phone; }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+  function linkify(s) { return esc(s).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>'); }
+  function fmtTime(d) { return d.toLocaleTimeString([], { hour:'numeric', minute:'2-digit' }); }
+  function dayLabel(d) {
+    var t = new Date(); t.setHours(0,0,0,0);
+    var x = new Date(d); x.setHours(0,0,0,0);
+    var diff = Math.round((t - x) / 86400000);
+    if (diff === 0) return 'Today';
+    if (diff === 1) return 'Yesterday';
+    return d.toLocaleDateString([], { weekday:'short', month:'short', day:'numeric' });
+  }
+  function tick(m) {
+    var s = String(m.status || '').toLowerCase();
+    if (s === 'read') return ' <span class="read">✓✓ Read</span>';
+    if (s === 'delivered') return ' ✓✓ Delivered';
+    if (s === 'failed' || s === 'undelivered') return ' <span class="fail">Not delivered</span>';
+    if (s === 'sent') return ' ✓ Sent';
+    return '';
+  }
+  function isImage(u) { return /\.(png|jpe?g|gif|webp)(\?|$)/i.test(u); }
+
+  function nearBottom() { var t = $('thread'); return t.scrollHeight - t.scrollTop - t.clientHeight < 60; }
+
+  function render(forceBottom) {
+    var t = $('thread');
+    var stick = forceBottom || nearBottom();
+    var all = state.messages.concat(state.pending);
+    if (!all.length) {
+      t.innerHTML = '<div class="empty">' + (state.loaded ? 'No WhatsApp messages with ' + esc(state.name || 'this contact') + ' yet.<br>They need to message Dan first.' : 'Loading conversation…') + '</div>';
+      return;
+    }
+    var html = '', lastDay = '';
+    all.forEach(function (m, i) {
+      var d = new Date(m.at);
+      var dl = dayLabel(d);
+      if (dl !== lastDay) { html += '<div class="day">' + dl + '</div>'; lastDay = dl; }
+      var body = m.body ? linkify(m.body) : '';
+      (m.attachments || []).forEach(function (u) {
+        u = String(u);
+        body += isImage(u) ? '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="photo"></a>' : '<br><a href="' + esc(u) + '" target="_blank" rel="noopener">Attachment</a>';
+      });
+      var failed = /^(failed|undelivered)$/i.test(m.status || '');
+      var cls = 'b ' + m.dir + (m.local ? ' pending' : '') + (failed ? ' failed' : '');
+      html += '<div class="' + cls + '">' + (body || '<i>(empty)</i>') + '</div>';
+      var next = all[i + 1];
+      var lastOfRun = !next || next.dir !== m.dir || (new Date(next.at) - d) > 5 * 60000;
+      if (lastOfRun || m.local) {
+        var meta = fmtTime(d);
+        if (m.local) meta = m.local === 'undo' ? 'Sending… <button data-undo="' + m.id + '">Undo</button>' : 'Sending…';
+        else if (m.dir === 'out') meta += tick(m);
+        html += '<div class="meta ' + m.dir + '">' + meta + '</div>';
+      }
+    });
+    t.innerHTML = html;
+    if (stick) t.scrollTop = t.scrollHeight;
+  }
+
+  function setWindow() {
+    var w = $('window'), text = $('text');
+    if (state.windowOpen) {
+      w.textContent = 'Open · ' + state.hoursLeft + 'h left'; w.className = 'pill open';
+      text.disabled = false; text.placeholder = 'WhatsApp message';
+      $('foot').className = 'foot'; $('foot').textContent = "From Dan's WhatsApp (305) 571-6319 · Enter to send, Shift+Enter for a new line";
+    } else {
+      w.textContent = state.lastClientMessageAt ? '24h window closed' : 'No WhatsApp yet'; w.className = 'pill closed';
+      text.disabled = true; text.placeholder = 'Window closed';
+      $('foot').className = 'foot err';
+      $('foot').textContent = state.lastClientMessageAt
+        ? "24h window closed – WhatsApp only allows a reply within 24 hours of their last message. Call or text instead."
+        : "They haven't messaged Dan on WhatsApp yet. Call or text instead.";
+    }
+    canSend();
+  }
+
+  function canSend() { $('send').disabled = !state.windowOpen || !$('text').value.trim(); }
 
   function call(body) {
     body.context = context; body.signature = signature;
@@ -63,37 +149,62 @@
       .then(function (r) { return r.json(); });
   }
 
-  function loadStatus() {
-    if (!context || !signature) { $('window').textContent = 'Open from a FUB contact'; show('This panel only works inside a Follow Up Boss contact.', 'err'); return; }
-    call({ action: 'status' }).then(function (d) {
-      if (!d.ok) { $('window').textContent = 'Unavailable'; show(d.error || 'Could not load this contact.', 'err'); return; }
-      state.name = d.name || ''; state.phone = d.phone || ''; state.windowOpen = !!d.windowOpen;
-      $('who').textContent = 'WhatsApp · ' + (state.name || state.phone);
-      var w = $('window');
-      if (d.windowOpen) { w.textContent = 'Open · ' + d.hoursLeft + 'h left'; w.className = 'pill open'; }
-      else { w.textContent = d.lastClientMessageAt ? '24h window closed' : 'No WhatsApp from them yet'; w.className = 'pill closed';
-             $('hint').textContent = 'Outside 24h WhatsApp only allows approved templates. Send one from GoHighLevel, or wait for them to reply.'; }
-      canSend();
-    }).catch(function () { $('window').textContent = 'Offline'; show('Could not reach the send service. Try again in a minute.', 'err'); });
+  function loadStatus(forceBottom) {
+    if (!context || !signature) { $('window').textContent = 'Open from FUB'; $('thread').innerHTML = '<div class="empty">This panel only works inside a Follow Up Boss contact.</div>'; return; }
+    return call({ action: 'status' }).then(function (d) {
+      if (!d.ok) { $('window').textContent = 'Unavailable'; $('window').className = 'pill closed'; $('thread').innerHTML = '<div class="empty">' + esc(d.error || 'Could not load this contact.') + '</div>'; return; }
+      state.name = d.name || ''; state.phone = d.phone || '';
+      state.windowOpen = !!d.windowOpen; state.hoursLeft = d.hoursLeft; state.lastClientMessageAt = d.lastClientMessageAt;
+      state.messages = Array.isArray(d.messages) ? d.messages : [];
+      state.loaded = true;
+      $('who').textContent = state.name || state.phone;
+      setWindow();
+      render(forceBottom);
+    }).catch(function () { $('window').textContent = 'Offline'; $('window').className = 'pill closed'; });
   }
 
-  $('text').addEventListener('input', canSend);
-  $('send').addEventListener('click', function () {
-    var t = $('text').value.trim(); if (!t) return;
-    $('confirmText').textContent = 'Send this WhatsApp to ' + (state.name || 'this contact') + ' (' + state.phone + ')?' + (state.windowOpen ? '' : ' Their 24h window looks closed, so WhatsApp may refuse it.');
-    $('confirm').style.display = 'block'; show('');
-  });
-  $('cancel').addEventListener('click', function () { $('confirm').style.display = 'none'; });
-  $('yes').addEventListener('click', function () {
-    $('confirm').style.display = 'none'; state.busy = true; canSend(); show('Sending…');
-    call({ action: 'send', message: $('text').value.trim() }).then(function (d) {
-      state.busy = false;
-      if (d.ok) { $('text').value = ''; show(d.note || 'Sent.', 'ok'); } else { show(d.error || 'Not sent.', 'err'); }
-      canSend();
-    }).catch(function () { state.busy = false; canSend(); show('Could not reach the send service. Nothing was sent.', 'err'); });
+  function send() {
+    var t = $('text').value.trim();
+    if (!t || !state.windowOpen) return;
+    $('text').value = ''; autosize(); canSend();
+    var p = { id: 'p' + Date.now(), dir: 'out', body: t, at: new Date().toISOString(), local: 'undo' };
+    state.pending.push(p); render(true);
+    p.timer = setTimeout(function () {
+      p.local = 'sending'; render();
+      call({ action: 'send', message: t }).then(function (d) {
+        state.pending = state.pending.filter(function (x) { return x !== p; });
+        if (d.ok) { p.local = null; p.status = 'sent'; state.messages.push(p); render(true); setTimeout(function () { loadStatus(); }, 2500); }
+        else { $('text').value = t; autosize(); canSend(); render(); $('foot').className = 'foot err'; $('foot').textContent = d.error || 'Not sent.'; }
+      }).catch(function () {
+        state.pending = state.pending.filter(function (x) { return x !== p; });
+        $('text').value = t; autosize(); canSend(); render();
+        $('foot').className = 'foot err'; $('foot').textContent = 'Could not reach the send service. Nothing was sent.';
+      });
+    }, UNDO_MS);
+  }
+
+  $('thread').addEventListener('click', function (e) {
+    var id = e.target && e.target.getAttribute && e.target.getAttribute('data-undo');
+    if (!id) return;
+    var p = state.pending.filter(function (x) { return x.id === id; })[0];
+    if (!p || p.local !== 'undo') return;
+    clearTimeout(p.timer);
+    state.pending = state.pending.filter(function (x) { return x !== p; });
+    $('text').value = p.body; autosize(); canSend(); render(); $('text').focus();
   });
 
-  loadStatus();
+  function autosize() { var t = $('text'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 120) + 'px'; }
+  $('text').addEventListener('input', function () { autosize(); canSend(); });
+  $('text').addEventListener('keydown', function (e) {
+    e.stopPropagation();
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
+  });
+  $('text').addEventListener('keyup', function (e) { e.stopPropagation(); });
+  $('text').addEventListener('keypress', function (e) { e.stopPropagation(); });
+  $('send').addEventListener('click', send);
+
+  loadStatus(true);
+  setInterval(function () { if (!document.hidden && !state.pending.length) loadStatus(); }, REFRESH_MS);
 })();
 </script>
 </body>
