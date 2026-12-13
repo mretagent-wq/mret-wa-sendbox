@@ -305,7 +305,7 @@
       '<div class="lc-bar"><i style="width:' + (hasScore ? Math.max(3, Math.min(100, sc)) : 0) + '%;background:' + c + '"></i></div></div></div>' +
       (chips.length ? '<div class="lc-chips">' + chips.join('') + '</div>' : '') + '</div></div>';
 
-    html += '<div class="lc-card"><div class="lc-hd"><span>Why this score</span><span>' + esc(L.vet.updated ? 'Scored ' + fmtDate(L.vet.updated) : 'Not scored yet') + '</span></div><div class="lc-bd">' +
+    html += '<div class="lc-card"><div class="lc-hd"><span>Why this score</span><span>' + esc(L.vet.updated ? fmtDate(L.vet.updated).replace(/, \d{4}$/, '') : 'Not scored') + '</span></div><div class="lc-bd">' +
       (L.vet.pros.length ? '<ul class="lc-list pro">' + L.vet.pros.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
       (L.vet.cons.length ? '<ul class="lc-list con">' + L.vet.cons.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
       (!L.vet.pros.length && !L.vet.cons.length ? '<div class="lc-v no">No scoring notes yet.</div>' : '') + '</div></div>';
@@ -321,7 +321,7 @@
     html += '<div class="lc-card"><div class="lc-hd"><span>Flags</span></div><div class="lc-bd"><div class="lc-flags">' +
       flag('Has a realtor', f.hasRealtor, 'no') + flag('Is a realtor', f.isRealtor, 'no') + flag('In Miami now', f.inMiami, 'yes') + flag('Identity', f.identity) + '</div></div></div>';
 
-    html += '<div class="lc-card"><div class="lc-hd"><span>Who they are</span><span>' + (socials ? '' : 'Not researched yet') + '</span></div><div class="lc-bd"><div class="lc-kv">' +
+    html += '<div class="lc-card"><div class="lc-hd"><span>Who they are</span><span>' + (socials ? '' : 'Not researched') + '</span></div><div class="lc-bd"><div class="lc-kv">' +
       kv('Job title', h.title) + kv('Company', h.company) + kv('Industry', h.industry) + kv('Seniority', h.seniority) + '</div>' +
       '<div class="lc-soc">' +
       '<a class="lc-btn li' + (h.linkedin ? '' : ' off') + '" target="_blank" rel="noopener" href="' + esc(url(h.linkedin)) + '">LinkedIn</a>' +
