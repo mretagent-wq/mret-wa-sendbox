@@ -90,6 +90,12 @@
   .ch { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
   .ch svg { width:13px; height:13px; flex:none; }
   .ch + .ch { margin-left:6px; }
+  .lc-ring { position:relative; width:64px; height:64px; flex:none; }
+  .lc-ring svg { position:absolute; inset:0; transform:rotate(-90deg); }
+  .lc-ring .ph { position:absolute; inset:7px; border-radius:50%; overflow:hidden; background:#eef1f5; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:17px; color:#4b5563; }
+  .lc-ring .ph img { width:100%; height:100%; object-fit:cover; }
+  .lc-grade { display:inline-flex; align-items:center; gap:6px; margin-top:3px; font-size:12px; font-weight:700; }
+  .lc-grade small { font-weight:600; color:var(--gray); font-size:11px; }
 </style>
 </head>
 <body>
@@ -283,6 +289,10 @@
     return words.map(function (w) { var k = w.toLowerCase(); return '<span class="ch">' + (ICONS[k] || '') + esc(w) + '</span>'; }).join('');
   }
   function kv(label, v) { return '<div><div class="lc-k">' + esc(label) + '</div><div class="lc-v' + (v ? '' : ' no') + '">' + (v ? esc(v) : 'Not known yet') + '</div></div>'; }
+  function mix(p) {
+    var a = p <= 50 ? [224, 75, 75] : [242, 176, 30], b = p <= 50 ? [242, 176, 30] : [26, 162, 96], t = p <= 50 ? p / 50 : (p - 50) / 50;
+    return 'rgb(' + a.map(function (x, i) { return Math.round(x + (b[i] - x) * t); }).join(',') + ')';
+  }
   function kvh(label, h) { return '<div><div class="lc-k">' + esc(label) + '</div><div class="lc-v' + (h ? '' : ' no') + '">' + (h || 'Not known yet') + '</div></div>'; }
   function yes(v) { return /^(y|yes|true)/i.test(String(v || '')); }
   function no(v) { return /^(n|no|false)/i.test(String(v || '')); }
@@ -316,10 +326,18 @@
 
     var socials = [h.linkedin, h.instagram, h.social].filter(Boolean).length;
     var html = '';
+    var pct = hasScore ? Math.max(0, Math.min(100, sc)) : 0;
+    var ringColor = k === 'disq' ? '#2b2b2b' : (hasScore ? mix(pct) : '#c4c9d2');
+    var R = 28, C = 2 * Math.PI * R;
+    var initials = String(L.name || '?').split(/\s+/).map(function (x) { return x.charAt(0); }).join('').slice(0, 2).toUpperCase();
+    var photo = L.photo ? '<img src="' + esc(L.photo) + '" alt="" onerror="this.parentNode.textContent=\'' + esc(initials) + '\'">' : esc(initials);
     html += '<div class="lc-card"><div class="lc-bd"><div class="lc-top">' +
-      '<div class="lc-badge" style="background:' + c + '"><div class="g">' + esc(gradeWord(L.vet.grade)) + '</div><div class="s">' + (hasScore ? sc + '/100' : '–') + '</div></div>' +
-      '<div style="min-width:0;flex:1"><div class="lc-name">' + esc(L.name) + '</div><div class="lc-sub">' + esc([L.stage, L.assignedTo].filter(Boolean).join(' · ')) + '</div>' +
-      '<div class="lc-bar"><i style="width:' + (hasScore ? Math.max(3, Math.min(100, sc)) : 0) + '%;background:' + c + '"></i></div></div></div>' +
+      '<div class="lc-ring" title="' + esc(gradeWord(L.vet.grade)) + (hasScore ? ' · ' + pct + '/100' : '') + '"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="' + R + '" fill="none" stroke="#eef1f5" stroke-width="5"/>' +
+      '<circle cx="32" cy="32" r="' + R + '" fill="none" stroke="' + ringColor + '" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (C * pct / 100).toFixed(1) + ' ' + C.toFixed(1) + '"/></svg>' +
+      '<div class="ph">' + photo + '</div></div>' +
+      '<div style="min-width:0;flex:1"><div class="lc-name">' + esc(L.name) + '</div>' +
+      '<div class="lc-grade" style="color:' + ringColor + '">' + esc(gradeWord(L.vet.grade)) + (hasScore ? ' <small>' + pct + '/100</small>' : '') + '</div>' +
+      '<div class="lc-sub">' + esc([L.stage, L.assignedTo].filter(Boolean).join(' · ')) + '</div></div></div>' +
       (chips.length ? '<div class="lc-chips">' + chips.join('') + '</div>' : '') + '</div></div>';
 
     html += '<div class="lc-card"><div class="lc-hd"><span>Why this score</span><span>' + esc(L.vet.updated ? fmtDate(L.vet.updated).replace(/, \d{4}$/, '') : 'Not scored') + '</span></div><div class="lc-bd">' +
