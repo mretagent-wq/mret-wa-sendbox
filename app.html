@@ -214,8 +214,8 @@
       if (dl !== lastDay) { html += '<div class="day">' + dl + '</div>'; lastDay = dl; }
       if (m.channel === 'call') {
         var st = String(m.callStatus || '').toLowerCase();
-        var what = st === 'voicemail' ? 'Voicemail' : (st === 'completed' ? (m.dir === 'in' ? 'Incoming call' : 'Outgoing call') : (m.dir === 'in' ? 'Missed call' : 'Call'));
-        html += '<div class="cm-call">' + icon('call') + esc(what) + (m.duration ? ' · ' + dur(m.duration) : '') + ' · ' + fmtTime(d) + '</div>';
+        var what = st === 'voicemail' ? 'Voicemail' : st === 'no answer' ? (m.dir === 'in' ? 'Missed call' : 'No answer') : (st === 'completed' ? (m.dir === 'in' ? 'Incoming call' : 'Outgoing call') : (m.dir === 'in' ? 'Missed call' : 'Call'));
+        html += '<div class="cm-call">' + icon('call') + esc(what) + (m.duration ? ' · ' + dur(m.duration) : '') + ' · ' + fmtTime(d) + (m.src === 'fub' ? ' · FUB' : '') + '</div>';
         return;
       }
       var body = '';
