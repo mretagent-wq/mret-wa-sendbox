@@ -81,7 +81,11 @@
   .lc-soc { display:flex; gap:6px; margin-top:8px; }
   .lc-btn { flex:1; text-align:center; padding:6px 0; border-radius:6px; font-weight:600; font-size:11.5px; text-decoration:none; border:1px solid var(--line); color:#111827; background:#fff; }
   .lc-btn.off { color:#c4c9d2; border-style:dashed; pointer-events:none; }
-  .lc-btn.li { border-color:#0a66c2; color:#0a66c2; } .lc-btn.ig { border-color:#c13584; color:#c13584; }
+  .lc-btn.li { border-color:#0a66c2; color:#0a66c2; } .lc-btn.ig { border-color:#c13584; color:#c13584; } .lc-btn.x { border-color:#111827; color:#111827; } .lc-btn.fb { border-color:#1877f2; color:#1877f2; }
+  .lc-open { font-size:13px; line-height:1.4; background:#f2f8f4; border-left:3px solid #1aa260; padding:7px 9px; border-radius:6px; }
+  .lc-src a { font-size:11px; color:var(--blue); text-decoration:none; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .lc-sec { font-size:10.5px; color:var(--gray); margin:7px 0 2px; font-weight:600; }
+  .lc-txt { font-size:12.5px; line-height:1.4; }
   .lc-next { font-size:12.5px; }
   .lc-next b { display:block; margin-bottom:3px; }
   .lc-msg { margin:auto; text-align:center; color:var(--gray); font-size:12.5px; padding:24px 10px; }
@@ -393,7 +397,7 @@
     if (!L.email) ask.push('Email');
     var next = wa.nextStep ? esc(wa.nextStep) : (ask.length ? '<b>Ask about</b>' + esc(ask.slice(0, 3).join(' · ')) : 'All key info is in. Offer a call with Dan.');
 
-    var socials = [h.linkedin, h.instagram, h.social].filter(Boolean).length;
+    var socials = [h.linkedin, h.instagram, h.twitter, h.facebook, h.social].filter(Boolean).length;
     var html = '';
     var pct = hasScore ? Math.max(0, Math.min(100, sc)) : 0;
     var ringColor = k === 'disq' ? '#2b2b2b' : (hasScore ? mix(pct) : '#c4c9d2');
@@ -409,10 +413,13 @@
       '<div class="lc-sub">' + esc([L.stage, L.assignedTo].filter(Boolean).join(' · ')) + '</div></div></div>' +
       (chips.length ? '<div class="lc-chips">' + chips.join('') + '</div>' : '') + '</div></div>';
 
+    var R2 = L.research || null;
+    if (R2) ['signals','check','objections','sources'].forEach(function (k) { if (!Array.isArray(R2[k])) R2[k] = []; });
+    if (R2 && R2.opener) html += '<div class="lc-card"><div class="lc-hd"><span>Open the call with</span></div><div class="lc-bd"><div class="lc-open">' + esc(R2.opener) + '</div></div></div>';
     html += '<div class="lc-card"><div class="lc-hd"><span>Why this score</span><span>' + esc(L.vet.updated ? fmtDate(L.vet.updated).replace(/, \d{4}$/, '') : 'Not scored') + '</span></div><div class="lc-bd">' +
       (L.vet.pros.length ? '<ul class="lc-list pro">' + L.vet.pros.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
       (L.vet.cons.length ? '<ul class="lc-list con">' + L.vet.cons.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
-      (!L.vet.pros.length && !L.vet.cons.length ? '<div class="lc-v no">No scoring notes yet.</div>' : '') + '</div></div>';
+      (!L.vet.pros.length && !L.vet.cons.length ? (L.vet.why ? '<div class="lc-txt">' + esc(L.vet.why) + '</div>' : '<div class="lc-v no">No scoring notes yet.</div>') : '') + '</div></div>';
 
     html += '<div class="lc-card"><div class="lc-hd"><span>Next step for Dan</span></div><div class="lc-bd lc-next">' + next +
       (wa.callAvailability ? '<div style="margin-top:4px;color:var(--gray);font-size:11.5px">Best time to call: ' + esc(wa.callAvailability) + '</div>' : '') +
@@ -425,12 +432,22 @@
     html += '<div class="lc-card"><div class="lc-hd"><span>Flags</span></div><div class="lc-bd"><div class="lc-flags">' +
       flag('Has a realtor', f.hasRealtor, 'no') + flag('Is a realtor', f.isRealtor, 'no') + flag('In Miami now', f.inMiami, 'yes') + flag('Identity', f.identity) + '</div></div></div>';
 
-    html += '<div class="lc-card"><div class="lc-hd"><span>Who they are</span><span>' + (socials ? '' : 'Not researched') + '</span></div><div class="lc-bd"><div class="lc-kv">' +
-      kv('Job title', h.title) + kv('Company', h.company) + kv('Industry', h.industry) + kv('Seniority', h.seniority) + '</div>' +
-      '<div class="lc-soc">' +
-      '<a class="lc-btn li' + (h.linkedin ? '' : ' off') + '" target="_blank" rel="noopener" href="' + esc(url(h.linkedin)) + '">LinkedIn</a>' +
-      '<a class="lc-btn ig' + (h.instagram ? '' : ' off') + '" target="_blank" rel="noopener" href="' + esc(url(h.instagram)) + '">Instagram</a>' +
-      '</div></div></div>';
+    var soc = [['li', 'LinkedIn', h.linkedin], ['ig', 'Instagram', h.instagram], ['x', 'X', h.twitter], ['fb', 'Facebook', h.facebook]];
+    html += '<div class="lc-card"><div class="lc-hd"><span>Who they are</span><span>' + (R2 ? esc((R2.who && (R2.who.match(/identity (\w+)/i) || [])[1]) || '') : (socials ? '' : 'Not researched')) + '</span></div><div class="lc-bd"><div class="lc-kv">' +
+      kv('Job title', h.title) + kv('Company', h.company) + kv('Industry', h.industry) + kv('Location', h.location) + '</div>' +
+      (h.income ? '<div class="lc-sec">Est. income</div><div class="lc-txt">' + esc(h.income) + '</div>' : '') +
+      '<div class="lc-soc">' + soc.map(function (x) { return '<a class="lc-btn ' + x[0] + (x[2] ? '' : ' off') + '" target="_blank" rel="noopener" href="' + esc(url(x[2])) + '">' + x[1] + '</a>'; }).join('') + '</div></div></div>';
+
+    if (R2) {
+      var li = function (arr) { return arr && arr.length ? '<ul class="lc-list">' + arr.map(function (x) { return '<li style="padding-left:0">' + esc(x) + '</li>'; }).join('') + '</ul>' : ''; };
+      html += '<div class="lc-card"><div class="lc-hd"><span>Research</span><span>' + esc(R2.updated ? fmtDate(R2.updated).replace(/, \d{4}$/, '') : '') + '</span></div><div class="lc-bd">' +
+        (R2.summary ? '<div class="lc-txt">' + esc(R2.summary) + '</div>' : '') +
+        (R2.signals.length ? '<div class="lc-sec">Signals</div>' + li(R2.signals) : '') +
+        (R2.check.length ? '<div class="lc-sec">Check on the call</div>' + li(R2.check) : '') +
+        (R2.objections.length ? '<div class="lc-sec">Objections</div>' + li(R2.objections) : '') +
+        (R2.sources.length ? '<div class="lc-sec">Sources</div><div class="lc-src">' + R2.sources.map(function (u) { return '<a href="' + esc(url(u)) + '" target="_blank" rel="noopener">' + esc(String(u).replace(/^https?:\/\/(www\.)?/, '')) + '</a>'; }).join('') + '</div>' : '') +
+        '</div></div>';
+    }
 
     html += '<div class="lc-foot"><span>In FUB since ' + esc(fmtDate(L.created)) + '</span><button id="lc-refresh">Refresh</button></div>';
     el.innerHTML = html;
