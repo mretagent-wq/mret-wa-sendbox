@@ -96,36 +96,65 @@
   .lc-ring .ph img { width:100%; height:100%; object-fit:cover; }
   .lc-grade { display:inline-flex; align-items:center; gap:6px; margin-top:3px; font-size:12px; font-weight:700; }
   .lc-grade small { font-weight:600; color:var(--gray); font-size:11px; }
+  .cm-pref { padding:6px 10px 0; font-size:12px; color:#111827; }
+  .cm-filters { display:flex; flex-wrap:wrap; gap:4px; padding:6px 8px; border-bottom:1px solid var(--line); }
+  .cm-filters button, .cm-via button { display:inline-flex; align-items:center; gap:4px; border:1px solid var(--line); background:#fff; border-radius:999px; padding:3px 8px; font:500 11px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color:#374151; cursor:pointer; }
+  .cm-filters button.on, .cm-via button.on { background:#eef3fd; border-color:#b9cdf5; color:#1e4fa3; }
+  .cm-filters button small { color:var(--gray); }
+  .cm-filters svg, .cm-via svg, .meta .mi svg, .cm-call svg, #callbtn svg { width:12px; height:12px; vertical-align:-2px; }
+  .meta .mi { margin-right:3px; }
+  .cm-call { align-self:center; font-size:11px; color:var(--gray); background:#f6f7f9; border-radius:999px; padding:3px 10px; margin:4px 0; display:inline-flex; gap:5px; align-items:center; }
+  .b.out.ch-whatsapp { background:#1f9d55; }
+  .b.out.ch-email { background:#5b6b82; }
+  .b audio { max-width:100%; height:32px; }
+  .cm-send { border-top:1px solid var(--line); }
+  .cm-send .compose { border-top:0; padding-top:4px; }
+  .cm-via { display:flex; flex-wrap:wrap; align-items:center; gap:4px; padding:6px 8px 0; font-size:11px; color:var(--gray); }
+  .cm-via > span { margin-right:2px; }
+  .cm-subject { margin:6px 8px 0; width:calc(100% - 16px); padding:7px 12px; border:1px solid var(--line); border-radius:10px; font:inherit; font-size:13px; outline:none; }
+  #callbtn { display:inline-flex; gap:4px; align-items:center; background:#e7f6ed; color:var(--green); }
 </style>
 </head>
 <body>
-  <div class="tabs"><button id="tab-lead" class="on">Lead</button><button id="tab-wa">WhatsApp</button></div>
+  <div class="tabs"><button id="tab-lead" class="on">Lead</button><button id="tab-wa">Communication</button></div>
   <div class="pane on" id="lead"><div class="lc-msg">Loading lead…</div></div>
   <div class="pane" id="wa">
   <div class="head">
-    <div class="who" id="who">WhatsApp</div>
-    <div class="pill" id="window">Loading…</div>
+    <div class="who" id="who">Communication</div>
+    <a class="pill" id="callbtn" href="#" style="display:none;text-decoration:none">Call</a>
   </div>
+  <div class="cm-pref" id="pref"></div>
+  <div class="cm-filters" id="filters"></div>
   <div class="thread" id="thread"><div class="empty">Loading conversation…</div></div>
-  <div class="compose">
-    <textarea id="text" rows="1" placeholder="WhatsApp message" maxlength="4000" disabled></textarea>
-    <button class="send" id="send" title="Send (Enter)" disabled>&#10148;</button>
+  <div class="cm-send">
+    <div class="cm-via" id="via"></div>
+    <input id="subject" class="cm-subject" placeholder="Email subject" maxlength="200" style="display:none">
+    <div class="compose">
+      <textarea id="text" rows="1" placeholder="Message" maxlength="4000" disabled></textarea>
+      <button class="send" id="send" title="Send (Enter)" disabled>&#10148;</button>
+    </div>
   </div>
-  <div class="foot" id="foot">From Dan's WhatsApp (305) 571-6319 · Enter to send, Shift+Enter for a new line</div>
-
+  <div class="foot" id="foot"></div>
   </div>
 <script>
 (function () {
   var API = 'https://n8n-2mqh.srv2080839.hstgr.cloud/webhook/wa-sendbox';
   var REFRESH_MS = 5000;
-  var UNDO_MS = 0;
   var q = new URLSearchParams(location.search);
   var context = q.get('context') || '';
   var signature = q.get('signature') || '';
   var $ = function (id) { return document.getElementById(id); };
-  var state = { name: '', phone: '', windowOpen: false, lastClientMessageAt: null, messages: [], pending: [], loaded: false };
+  var IC = {
+    whatsapp: '<svg viewBox="0 0 24 24"><path fill="#25D366" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>',
+    text: '<svg viewBox="0 0 24 24"><path fill="#2f80ed" d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/></svg>',
+    phone: '<svg viewBox="0 0 24 24"><path fill="#6b7280" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.6a1 1 0 0 1-.25 1z"/></svg>',
+    email: '<svg viewBox="0 0 24 24"><path fill="#c5221f" d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm9 7.2L4 7.3V17h16V7.3z"/></svg>'
+  };
+  var NAMES = { whatsapp: 'WhatsApp', text: 'Text', email: 'Email', call: 'Calls' };
+  var SEND = { whatsapp: 'WhatsApp', text: 'SMS', email: 'Email' };
+  var state = { name: '', phone: '', email: null, dnd: false, windowOpen: false, hoursLeft: 0, lastClientMessageAt: null, messages: [], pending: [], loaded: false, filter: 'all', via: null, pref: null };
 
-  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
   function linkify(s) { return esc(s).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>'); }
   function fmtTime(d) { return d.toLocaleTimeString([], { hour:'numeric', minute:'2-digit' }); }
   function dayLabel(d) {
@@ -144,16 +173,38 @@
     if (s === 'sent') return ' ✓ Sent';
     return '';
   }
+  function icon(ch) { return IC[ch === 'call' ? 'phone' : ch] || ''; }
   function isImage(u) { return /\.(png|jpe?g|gif|webp)(\?|$)/i.test(u); }
-
+  function isAudio(u) { return /\.(ogg|mp3|m4a|wav|opus)(\?|$)/i.test(u); }
+  function dur(s) { s = Number(s) || 0; return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
   function nearBottom() { var t = $('thread'); return t.scrollHeight - t.scrollTop - t.clientHeight < 60; }
+  function prefKey(p) { p = String(p || '').toLowerCase(); if (p.indexOf('whatsapp') > -1) return 'whatsapp'; if (p.indexOf('text') > -1) return 'text'; if (p.indexOf('email') > -1) return 'email'; if (p.indexOf('phone') > -1) return 'call'; return null; }
+
+  function renderPref() {
+    var k = state.pref;
+    $('pref').innerHTML = 'Prefers ' + (k ? '<span class="ch">' + icon(k) + esc(k === 'call' ? 'Phone' : NAMES[k]) + '</span>' : '<span style="color:var(--gray)">not set</span>');
+  }
+  function renderFilters() {
+    var counts = { all: state.messages.length };
+    state.messages.forEach(function (m) { counts[m.channel] = (counts[m.channel] || 0) + 1; });
+    var keys = ['all', 'whatsapp', 'text', 'email', 'call'];
+    $('filters').innerHTML = keys.map(function (k) {
+      return '<button data-f="' + k + '" class="' + (state.filter === k ? 'on' : '') + '">' + (k === 'all' ? 'All' : icon(k) + NAMES[k]) + (counts[k] ? ' <small>' + counts[k] + '</small>' : '') + '</button>';
+    }).join('');
+  }
+  function renderVia() {
+    var keys = ['whatsapp', 'text', 'email'];
+    $('via').innerHTML = '<span>Send as</span>' + keys.map(function (k) { return '<button data-v="' + k + '" class="' + (state.via === k ? 'on' : '') + '">' + icon(k) + NAMES[k] + '</button>'; }).join('');
+    $('subject').style.display = state.via === 'email' ? '' : 'none';
+  }
 
   function render(forceBottom) {
     var t = $('thread');
     var stick = forceBottom || nearBottom();
-    var all = state.messages.concat(state.pending);
+    var all = state.messages.concat(state.pending).filter(function (m) { return state.filter === 'all' || m.channel === state.filter; });
+    renderFilters();
     if (!all.length) {
-      t.innerHTML = '<div class="empty">' + (state.loaded ? 'No WhatsApp messages with ' + esc(state.name || 'this contact') + ' yet.<br>They need to message Dan first.' : 'Loading conversation…') + '</div>';
+      t.innerHTML = '<div class="empty">' + (state.loaded ? (state.filter === 'all' ? 'No messages with ' + esc(state.name || 'this contact') + ' yet.' : 'No ' + NAMES[state.filter].toLowerCase() + ' with ' + esc(state.name || 'this contact') + ' yet.') : 'Loading conversation…') + '</div>';
       return;
     }
     var html = '', lastDay = '';
@@ -161,19 +212,29 @@
       var d = new Date(m.at);
       var dl = dayLabel(d);
       if (dl !== lastDay) { html += '<div class="day">' + dl + '</div>'; lastDay = dl; }
-      var body = m.body ? linkify(m.body) : '';
+      if (m.channel === 'call') {
+        var st = String(m.callStatus || '').toLowerCase();
+        var what = st === 'voicemail' ? 'Voicemail' : (st === 'completed' ? (m.dir === 'in' ? 'Incoming call' : 'Outgoing call') : (m.dir === 'in' ? 'Missed call' : 'Call'));
+        html += '<div class="cm-call">' + icon('call') + esc(what) + (m.duration ? ' · ' + dur(m.duration) : '') + ' · ' + fmtTime(d) + '</div>';
+        return;
+      }
+      var body = '';
+      if (m.channel === 'email' && m.subject) body += '<b>' + esc(m.subject) + '</b><br>';
+      body += m.body ? linkify(m.body) : '';
       (m.attachments || []).forEach(function (u) {
         u = String(u);
-        body += isImage(u) ? '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="photo"></a>' : '<br><a href="' + esc(u) + '" target="_blank" rel="noopener">Attachment</a>';
+        if (isImage(u)) body += '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="photo"></a>';
+        else if (isAudio(u)) body += '<audio controls preload="none" src="' + esc(u) + '"></audio>';
+        else body += '<br><a href="' + esc(u) + '" target="_blank" rel="noopener">Attachment</a>';
       });
       var failed = /^(failed|undelivered)$/i.test(m.status || '');
-      var cls = 'b ' + m.dir + (m.local ? ' pending' : '') + (failed ? ' failed' : '');
+      var cls = 'b ' + m.dir + ' ch-' + m.channel + (m.local ? ' pending' : '') + (failed ? ' failed' : '');
       html += '<div class="' + cls + '">' + (body || '<i>(empty)</i>') + '</div>';
       var next = all[i + 1];
-      var lastOfRun = !next || next.dir !== m.dir || (new Date(next.at) - d) > 5 * 60000;
+      var lastOfRun = !next || next.dir !== m.dir || next.channel !== m.channel || (new Date(next.at) - d) > 5 * 60000;
       if (lastOfRun || m.local) {
-        var meta = fmtTime(d);
-        if (m.local) meta = m.local === 'undo' ? 'Sending… <button data-undo="' + m.id + '">Undo</button>' : 'Sending…';
+        var meta = '<span class="mi">' + icon(m.channel) + '</span>' + fmtTime(d);
+        if (m.local) meta = 'Sending…';
         else if (m.dir === 'out') meta += tick(m);
         html += '<div class="meta ' + m.dir + '">' + meta + '</div>';
       }
@@ -182,24 +243,25 @@
     if (stick) t.scrollTop = t.scrollHeight;
   }
 
-  function setWindow() {
-    var w = $('window'), text = $('text');
-    if (state.windowOpen) {
-      w.textContent = 'Open · ' + state.hoursLeft + 'h left'; w.className = 'pill open';
-      text.disabled = false; text.placeholder = 'WhatsApp message';
-      $('foot').className = 'foot'; $('foot').textContent = "From Dan's WhatsApp (305) 571-6319 · Enter to send, Shift+Enter for a new line";
-    } else {
-      w.textContent = state.lastClientMessageAt ? '24h window closed' : 'No WhatsApp yet'; w.className = 'pill closed';
-      text.disabled = true; text.placeholder = 'Window closed';
-      $('foot').className = 'foot err';
-      $('foot').textContent = state.lastClientMessageAt
-        ? "24h window closed – WhatsApp only allows a reply within 24 hours of their last message. Call or text instead."
-        : "They haven't messaged Dan on WhatsApp yet. Call or text instead.";
+  function setFoot(txt, err) { $('foot').className = 'foot' + (err ? ' err' : ''); $('foot').textContent = txt; }
+  function sendable() {
+    if (!state.loaded) return { ok: false, why: '' };
+    if (state.via === 'whatsapp') {
+      if (state.windowOpen) return { ok: true, why: "From Dan's WhatsApp (305) 571-6319 · window open " + state.hoursLeft + 'h more' };
+      return { ok: false, why: state.lastClientMessageAt ? 'WhatsApp 24h window closed. WhatsApp only allows a reply within 24 hours of their last message. Send a text instead.' : "They haven't messaged Dan on WhatsApp yet. Send a text instead." };
     }
+    if (state.via === 'text') return state.dnd ? { ok: false, why: 'This contact has Do Not Disturb on in GoHighLevel.' } : { ok: true, why: "Text from Dan's number in GoHighLevel" };
+    if (state.via === 'email') return state.email ? { ok: true, why: 'Email to ' + state.email + ' from Dan\'s GoHighLevel email' } : { ok: false, why: 'No email for this contact in GoHighLevel.' };
+    return { ok: false, why: '' };
+  }
+  function setWindow() {
+    var s = sendable(), text = $('text');
+    text.disabled = !s.ok;
+    text.placeholder = s.ok ? (NAMES[state.via] + ' message') : 'Can\'t send ' + NAMES[state.via].toLowerCase() + ' right now';
+    setFoot(s.why, !s.ok);
     canSend();
   }
-
-  function canSend() { $('send').disabled = !state.windowOpen || !$('text').value.trim(); }
+  function canSend() { var s = sendable(); $('send').disabled = !s.ok || !$('text').value.trim() || (state.via === 'email' && !$('subject').value.trim()); }
 
   function call(body) {
     body.context = context; body.signature = signature;
@@ -207,60 +269,67 @@
       .then(function (r) { return r.json(); });
   }
 
+  function pickDefaultVia() {
+    if (state.via) return;
+    var p = state.pref;
+    if (p === 'whatsapp' && state.windowOpen) state.via = 'whatsapp';
+    else if (p === 'email' && state.email) state.via = 'email';
+    else if (p === 'text') state.via = 'text';
+    else state.via = state.windowOpen ? 'whatsapp' : 'text';
+    renderVia();
+  }
+
   function loadStatus(forceBottom) {
-    if (!context || !signature) { $('window').textContent = 'Open from FUB'; $('thread').innerHTML = '<div class="empty">This panel only works inside a Follow Up Boss contact.</div>'; return; }
+    if (!context || !signature) { $('thread').innerHTML = '<div class="empty">This panel only works inside a Follow Up Boss contact.</div>'; return; }
     return call({ action: 'status' }).then(function (d) {
-      if (!d.ok) { $('window').textContent = 'Unavailable'; $('window').className = 'pill closed'; $('thread').innerHTML = '<div class="empty">' + esc(d.error || 'Could not load this contact.') + '</div>'; return; }
-      state.name = d.name || ''; state.phone = d.phone || '';
+      if (!d.ok) { $('thread').innerHTML = '<div class="empty">' + esc(d.error || 'Could not load this contact.') + '</div>'; return; }
+      state.name = d.name || ''; state.phone = d.phone || ''; state.email = d.email || null; state.dnd = !!d.dnd;
       state.windowOpen = !!d.windowOpen; state.hoursLeft = d.hoursLeft; state.lastClientMessageAt = d.lastClientMessageAt;
       state.messages = Array.isArray(d.messages) ? d.messages : [];
       state.loaded = true;
       $('who').textContent = state.name || state.phone;
+      if (state.phone) { $('callbtn').href = 'tel:' + state.phone; $('callbtn').innerHTML = icon('call') + ' Call'; $('callbtn').style.display = ''; }
+      pickDefaultVia();
       setWindow();
       render(forceBottom);
-    }).catch(function () { $('window').textContent = 'Offline'; $('window').className = 'pill closed'; });
+    }).catch(function () { setFoot('Offline. Retrying…', true); });
   }
 
   function send() {
-    var t = $('text').value.trim();
-    if (!t || !state.windowOpen) return;
+    var t = $('text').value.trim(), subj = $('subject').value.trim(), via = state.via;
+    if (!t || !sendable().ok || (via === 'email' && !subj)) return;
     $('text').value = ''; autosize(); canSend();
-    var p = { id: 'p' + Date.now(), dir: 'out', body: t, at: new Date().toISOString(), local: UNDO_MS ? 'undo' : 'sending' };
+    var p = { id: 'p' + Date.now(), channel: via, dir: 'out', body: t, subject: via === 'email' ? subj : '', at: new Date().toISOString(), local: 'sending' };
     state.pending.push(p); render(true);
-    p.timer = setTimeout(function () {
-      p.local = 'sending'; render();
-      call({ action: 'send', message: t }).then(function (d) {
-        state.pending = state.pending.filter(function (x) { return x !== p; });
-        if (d.ok) { p.local = null; p.status = 'sent'; state.messages.push(p); render(true); setTimeout(function () { loadStatus(); }, 1500); }
-        else { $('text').value = t; autosize(); canSend(); render(); $('foot').className = 'foot err'; $('foot').textContent = d.error || 'Not sent.'; }
-      }).catch(function () {
-        state.pending = state.pending.filter(function (x) { return x !== p; });
-        $('text').value = t; autosize(); canSend(); render();
-        $('foot').className = 'foot err'; $('foot').textContent = 'Could not reach the send service. Nothing was sent.';
-      });
-    }, UNDO_MS);
+    call({ action: 'send', channel: SEND[via], message: t, subject: subj }).then(function (d) {
+      state.pending = state.pending.filter(function (x) { return x !== p; });
+      if (d.ok) { p.local = null; p.status = 'sent'; state.messages.push(p); if (via === 'email') $('subject').value = ''; render(true); setTimeout(function () { loadStatus(); }, 1500); }
+      else { $('text').value = t; autosize(); canSend(); render(); setFoot(d.error || 'Not sent.', true); }
+    }).catch(function () {
+      state.pending = state.pending.filter(function (x) { return x !== p; });
+      $('text').value = t; autosize(); canSend(); render();
+      setFoot('Could not reach the send service. Nothing was sent.', true);
+    });
   }
 
-  $('thread').addEventListener('click', function (e) {
-    var id = e.target && e.target.getAttribute && e.target.getAttribute('data-undo');
-    if (!id) return;
-    var p = state.pending.filter(function (x) { return x.id === id; })[0];
-    if (!p || p.local !== 'undo') return;
-    clearTimeout(p.timer);
-    state.pending = state.pending.filter(function (x) { return x !== p; });
-    $('text').value = p.body; autosize(); canSend(); render(); $('text').focus();
-  });
+  $('filters').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; state.filter = b.getAttribute('data-f'); render(true); });
+  $('via').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; state.via = b.getAttribute('data-v'); renderVia(); setWindow(); });
+  window.addEventListener('mret-lead', function (e) { state.pref = prefKey(e.detail && e.detail.channel); renderPref(); if (state.loaded && !state.sentOnce) { state.via = null; pickDefaultVia(); setWindow(); } });
 
   function autosize() { var t = $('text'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 120) + 'px'; }
-  $('text').addEventListener('input', function () { autosize(); canSend(); });
+  ['text', 'subject'].forEach(function (id) {
+    $(id).addEventListener('input', function () { if (id === 'text') autosize(); canSend(); });
+    $(id).addEventListener('keyup', function (e) { e.stopPropagation(); });
+    $(id).addEventListener('keypress', function (e) { e.stopPropagation(); });
+  });
+  $('subject').addEventListener('keydown', function (e) { e.stopPropagation(); });
   $('text').addEventListener('keydown', function (e) {
     e.stopPropagation();
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && state.via !== 'email') { e.preventDefault(); send(); }
   });
-  $('text').addEventListener('keyup', function (e) { e.stopPropagation(); });
-  $('text').addEventListener('keypress', function (e) { e.stopPropagation(); });
   $('send').addEventListener('click', send);
 
+  renderPref(); renderVia();
   loadStatus(true);
   setInterval(function () { if (!document.hidden && !state.pending.length) loadStatus(); }, REFRESH_MS);
 })();
@@ -372,7 +441,7 @@
     if (!context || !signature) { el.innerHTML = '<div class="lc-msg">This panel only works inside a Follow Up Boss contact.</div>'; return; }
     fetch(API, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ context: context, signature: signature }) })
       .then(function (r) { return r.json(); })
-      .then(function (d) { if (!d.ok) { el.innerHTML = '<div class="lc-msg">' + esc(d.error || 'Could not load this lead.') + '</div>'; return; } render(d); })
+      .then(function (d) { if (!d.ok) { el.innerHTML = '<div class="lc-msg">' + esc(d.error || 'Could not load this lead.') + '</div>'; return; } render(d); try { window.dispatchEvent(new CustomEvent('mret-lead', { detail: { channel: d.channel } })); } catch (e) {} })
       .catch(function () { el.innerHTML = '<div class="lc-msg">Could not reach the lead service. <button onclick="location.reload()" style="border:0;background:none;color:var(--blue);cursor:pointer">Try again</button></div>'; });
   }
 
